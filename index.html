@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apuntes a Audio — Convierte tus apuntes en voz</title>
+  <meta name="description" content="Aplicación web gratuita y 100% privada para subir apuntes (.txt, .md, .pdf, .docx) y escucharlos como audio directamente en el navegador." />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Librerías en navegador para leer PDF y DOCX sin servidor (coste 0 EUR) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs" type="module"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🎧</span>
+        <div>
+          <h1>Apuntes a Audio</h1>
+          <p class="subtitle">100% en tu navegador · Gratis · Sin subir datos a servidores</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="Cambiar tema claro u oscuro">
+          <span id="themeIcon" aria-hidden="true">☀️</span>
+          <span class="hide-sm">Tema</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <!-- Columna izquierda: carga y lista de apuntes -->
+    <section class="panel" aria-labelledby="uploadTitle">
+      <div class="panel-header">
+        <h2 id="uploadTitle">1. Tus apuntes</h2>
+        <button id="clearAllBtn" class="btn btn-danger-ghost btn-sm" type="button" disabled>
+          Vaciar todo
+        </button>
+      </div>
+
+      <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Arrastra y suelta archivos o pulsa para seleccionar">
+        <div class="drop-icon" aria-hidden="true">📄</div>
+        <p class="drop-title">Arrastra tus apuntes aquí</p>
+        <p class="drop-hint">Admite <strong>.txt</strong>, <strong>.md</strong>, <strong>.pdf</strong> y <strong>.docx</strong> (múltiples archivos a la vez)</p>
+        <button id="pickFilesBtn" class="btn btn-primary btn-sm" type="button">
+          Seleccionar archivos
+        </button>
+        <input id="fileInput" type="file" multiple accept=".txt,.md,.markdown,.pdf,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+      </div>
+
+      <details class="manual-box">
+        <summary>O pegar un apunte manualmente</summary>
+        <div class="manual-form">
+          <input id="manualTitle" type="text" class="input" placeholder="Título del apunte (ej. Tema 3 - Historia)" />
+          <textarea id="manualText" class="textarea" rows="4" placeholder="Pega aquí el texto de tu apunte..."></textarea>
+          <button id="addManualBtn" class="btn btn-secondary btn-sm" type="button">
+            Añadir apunte
+          </button>
+        </div>
+      </details>
+
+      <div class="stats-bar" id="statsBar">
+        <span><strong id="noteCount">0</strong> apuntes</span>
+        <span><strong id="wordCount">0</strong> palabras</span>
+        <span>~<strong id="estDuration">0 min</strong></span>
+      </div>
+
+      <ul id="noteList" class="note-list" aria-live="polite">
+        <li class="empty-state">Todavía no has cargado ningún apunte. Sube archivos o pega texto arriba.</li>
+      </ul>
+
+      <div class="options-row">
+        <label class="checkbox-label">
+          <input id="cleanMarkdown" type="checkbox" checked />
+          <span>Limpiar formato Markdown (<code>#</code>, <code>**</code>, enlaces) para lectura natural</span>
+        </label>
+        <label class="checkbox-label">
+          <input id="readTitles" type="checkbox" checked />
+          <span>Leer el título de cada apunte al empezar</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Columna derecha: reproductor y vista de párrafos -->
+    <section class="panel" aria-labelledby="playerTitle">
+      <div class="panel-header">
+        <h2 id="playerTitle">2. Reproductor y lectura</h2>
+        <span id="statusBadge" class="badge">Listo</span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-group full-width">
+          <label for="voiceSelect">Voz (prioriza español)</label>
+          <select id="voiceSelect" class="select">
+            <option value="">Cargando voces del navegador...</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="rateRange">Velocidad: <strong id="rateValue">1.0x</strong></label>
+          <input id="rateRange" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </div>
+
+        <div class="control-group">
+          <label for="pitchRange">Tono: <strong id="pitchValue">1.0</strong></label>
+          <input id="pitchRange" type="range" min="0.7" max="1.4" step="0.05" value="1.0" />
+        </div>
+      </div>
+
+      <div class="transport">
+        <button id="prevBtn" class="btn btn-secondary" type="button" title="Párrafo anterior" aria-label="Párrafo anterior" disabled>⏮ Anterior</button>
+        <button id="playPauseBtn" class="btn btn-primary btn-lg" type="button" disabled>▶ Reproducir</button>
+        <button id="stopBtn" class="btn btn-secondary" type="button" disabled>⏹ Detener</button>
+        <button id="nextBtn" class="btn btn-secondary" type="button" title="Párrafo siguiente" aria-label="Párrafo siguiente" disabled>Siguiente ⏭</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressLabel">Párrafo 0 / 0</span>
+          <span id="progressPercent">0%</span>
+        </div>
+      </div>
+
+      <div class="record-box">
+        <div class="record-info">
+          <strong>Descargar audio (opcional)</strong>
+          <p>Usa la grabación de audio de esta pestaña (sin servidores). En el diálogo elige <em>Esta pestaña</em> y activa <strong>Compartir audio de la pestaña</strong>. Recomendado en Chrome o Edge de escritorio.</p>
+        </div>
+        <div class="record-actions">
+          <button id="recordBtn" class="btn btn-secondary btn-sm" type="button" disabled>
+            ⏺ Grabar audio de la pestaña
+          </button>
+        </div>
+      </div>
+
+      <div id="alertBox" class="alert hidden" role="status" aria-live="polite"></div>
+
+      <div class="transcript-header">
+        <h3>Texto combinado (clic en cualquier párrafo para saltar)</h3>
+      </div>
+      <div id="transcriptView" class="transcript-view">
+        <p class="empty-state">Aquí aparecerán los párrafos de tus apuntes listos para leer y escuchar.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>Funciona con la API <code>SpeechSynthesis</code> integrada en tu navegador. Los archivos se procesan localmente y no salen de tu dispositivo.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
