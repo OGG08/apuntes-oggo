@@ -28,13 +28,6 @@ Luego entra en `http://localhost:8080`.
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio vacío en GitHub (por ejemplo, `apuntes-a-audio`).
-2. Vincula y sube este proyecto:
-
-```powershell
-git remote add origin https://github.com/TU_USUARIO/apuntes-a-audio.git
-git push -u origin main
-```
-
-3. En GitHub, ve a **Settings → Pages → Build and deployment → Source** y selecciona **GitHub Actions**.
-   El workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publicará la web automáticamente en `https://TU_USUARIO.github.io/apuntes-a-audio/`.
+1. Repositorio en GitHub: `https://github.com/OGG08/apuntes-oggo`
+2. En GitHub, ve a **Settings → Pages → Build and deployment → Source** y selecciona **GitHub Actions**.
+   El workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publicará la web automáticamente en `https://ogg08.github.io/apuntes-oggo/`.
